@@ -9,6 +9,7 @@ __pycache__/
 # JavaScript builds
 node_modules/
 demo/dist/
+*.tsbuildinfo
 
 # Generated experiment outputs and model artifacts
 logs/
