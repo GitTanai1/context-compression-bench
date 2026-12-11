@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context Compression Bench — demo deck</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css" id="theme" />
+  <style>
+    :root {
+      --ours: #4aa3ff; --bear: #ff5d5d; --accent: #ffb454; --good: #3ddc97;
+      --muted: #8b93a7; --panel: #161b27; --border: #283041;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .reveal { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    .reveal .slides { text-align: left; }
+    .reveal section { background: transparent; }
+    body, .reveal { background: #0b0e14; }
+    .reveal h1, .reveal h2, .reveal h3 { color: #e6e9ef; text-transform: none; letter-spacing: -0.5px; font-weight: 700; }
+    .reveal h1 { font-size: 2.0em; line-height: 1.08; }
+    .reveal h2 { font-size: 1.45em; margin-bottom: 0.3em; }
+    .reveal p, .reveal li { color: #cdd3df; font-size: 0.8em; line-height: 1.5; }
+    .reveal strong { color: #fff; }
+    .reveal .hl { color: var(--ours); }
+    .reveal .acc { color: var(--accent); }
+    .reveal .good { color: var(--good); }
+    .reveal .bear { color: var(--bear); }
+    .reveal .kicker { font-family: var(--mono); font-size: 0.5em; color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 0.4em; }
+    .reveal .timecode { font-family: var(--mono); font-size: 0.42em; color: #3a4254; letter-spacing: 1px; }
+    .reveal .mono { font-family: var(--mono); }
+    .reveal .muted { color: var(--muted); }
+    .reveal section img { background: #fff; border-radius: 10px; padding: 8px; max-height: 440px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+    .reveal .center { text-align: center; }
+    .bignums { display: flex; gap: 24px; justify-content: center; margin: 26px 0; flex-wrap: wrap; }
+    .bignum { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 24px 28px; min-width: 200px; text-align: center; }
+    .bignum .n { font-family: var(--mono); font-size: 2.2em; font-weight: 700; color: var(--ours); line-height: 1; }
+    .bignum .l { color: var(--muted); font-size: 0.58em; margin-top: 9px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+    .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; align-items: stretch; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 22px; }
+    .card.ours { border-left: 4px solid var(--ours); }
+    .card.bear { border-left: 4px solid var(--bear); }
+    .card h3 { font-size: 0.82em; margin: 0 0 8px; }
+    .reveal table { font-size: 0.62em; }
+    .reveal table th { color: var(--accent); font-family: var(--mono); }
+    .reveal table td, .reveal table th { border-color: var(--border); }
+    .pill { font-family: var(--mono); font-size: 0.5em; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+    .pill.sig { color: var(--good); border-color: var(--good); }
+    .demo-frame { width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 12px; }
+    .reveal .progress { color: var(--ours); }
+    .cue { background: var(--panel); border: 2px dashed var(--accent); border-radius: 16px; padding: 40px; text-align: center; }
+    .cue .url { font-family: var(--mono); font-size: 1.1em; color: var(--ours); margin-top: 16px; }
+    .divider { text-align:center; }
+    .divider h2 { color: var(--muted); font-size: 1.1em; }
+    #fsBtn {
+      position: fixed; top: 14px; right: 14px; z-index: 60;
+      font-family: var(--mono); font-size: 13px; cursor: pointer;
+      background: rgba(22,27,39,0.9); color: var(--ours);
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 14px;
+      backdrop-filter: blur(6px); transition: all 0.15s;
+    }
+    #fsBtn:hover { border-color: var(--ours); background: var(--panel); }
+  </style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+  <!-- ============ VIDEO SPINE (matches the 60s script) ============ -->
+
+  <!-- 1. PROBLEM (0:00–0:12) -->
+  <!-- SAY: "Every AI call rereads the full conversation history. Cost grows quadratically.
+            And query-agnostic compression keeps the wrong passages." -->
+  <section>
+    <div class="kicker">The problem</div>
+    <h2 style="margin-bottom:32px;">Every AI call rereads the<br/>full conversation history</h2>
+    <div class="two" style="margin-top:10px;">
+      <div>
+        <p style="font-size:1.05em; margin:0 0 22px;">Cost grows <span class="bear">quadratically</span>.</p>
+        <p style="font-size:1.05em; margin:0;">Query-agnostic compression keeps the <span class="bear">wrong passages</span>.</p>
+      </div>
+      <div class="card">
+        <p class="mono" style="font-size:0.82em; margin:0;">
+          turn 1: <span class="muted">[ctx]</span><br/>
+          turn 2: <span class="muted">[ctx][ctx]</span><br/>
+          turn 3: <span class="muted">[ctx][ctx][ctx]</span><br/>
+          &nbsp;&nbsp;&nbsp;&nbsp;⋮ &nbsp; <span class="bear">O(n²)</span>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SOLUTION (0:12–0:28) -->
+  <!-- SAY: "We built a model that reads the question first and rewrites only what is relevant.
+            1.5 billion parameters, offline, cents per call. A three-tier memory keeps multi-turn
+            context flat regardless of conversation length." -->
+  <section>
+    <div class="kicker">The solution</div>
+    <h2 style="margin-bottom:28px;">Reads the question first.<br/>Rewrites only what's relevant.</h2>
+    <div class="three" style="margin-top:10px;">
+      <div class="card ours">
+        <h3 class="hl">Reads the question</h3>
+        <p style="margin:0; font-size:0.82em;">Rewrites only the relevant content — drops the rest.</p>
+      </div>
+      <div class="card ours">
+        <h3 class="hl">1.5B · offline</h3>
+        <p style="margin:0; font-size:0.82em;">Qwen2.5-1.5B + LoRA. <span class="good">Cents per call</span>, no API.</p>
+      </div>
+      <div class="card ours">
+        <h3 class="hl">Three-tier memory</h3>
+        <p style="margin:0; font-size:0.82em;">Keeps multi-turn context <strong>flat</strong> — any conversation length.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. TITLE / NAME REVEAL -->
+  <section data-background-color="#0b0e14" class="center">
+    <div class="kicker center">The Token Company Compression Challenge · UC Berkeley AI Hackathon 2026</div>
+    <h1>Re<span class="hl">Compress</span></h1>
+    <p style="font-size:0.95em; max-width:760px; margin:18px auto 0;">
+      Read the question first. Rewrite only what matters.<br/>
+      <span class="hl">8.5× fewer tokens</span> — from a 1.5B model that runs offline.
+    </p>
+    <p class="muted mono" style="margin-top:30px; font-size:0.68em;">Parth Sanjay Kshirsagar · Kartikey Pandey</p>
+  </section>
+
+  <!-- 4. RESULTS (0:28–0:48) -->
+  <!-- SAY: "56% better than bear-2 on HotpotQA at 8.5 times fewer tokens. Generalizes
+            zero-shot to a benchmark we never trained on. Multi-turn context stays at 184 tokens
+            while naive reaches 1,482 by turn 12. Ten dollars total. Paper on Zenodo." -->
+  <section data-background-color="#0b0e14" class="center">
+    <div class="kicker center">The results</div>
+    <div class="bignums">
+      <div class="bignum"><div class="n">+56%</div><div class="l">better than bear-2 (HotpotQA)</div></div>
+      <div class="bignum"><div class="n">8.5×</div><div class="l">fewer tokens</div></div>
+      <div class="bignum"><div class="n">$10</div><div class="l">total</div></div>
+    </div>
+    <div class="two" style="margin-top:10px; font-size:0.98em;">
+      <p class="center"><span class="good">Zero-shot</span> to a benchmark we never trained on.</p>
+      <p class="center">Multi-turn stays at <span class="hl">184</span> tokens — naive reaches <span class="bear">1,482</span> by turn 12.</p>
+    </div>
+    <p class="center muted mono" style="margin-top:20px; font-size:0.66em;">Paper on Zenodo · DOI 10.5281/zenodo.20786357</p>
+  </section>
+
+  <!-- 5. BYE (0:48–0:60) -->
+  <!-- SAY: "github.com/Kart-ing/ReCompress. Thank you." -->
+  <section data-background-color="#0b0e14" class="center">
+    <h1 style="font-size:1.7em; margin-top:30px;">Re<span class="hl">Compress</span></h1>
+    <p class="center mono" style="font-size:1.5em; color:var(--ours); margin-top:36px;">github.com/Kart-ing/ReCompress</p>
+    <p class="center" style="margin-top:34px; font-size:1.1em;">Thank you.</p>
+    <p class="center muted mono" style="margin-top:30px; font-size:0.6em;">Paper: 10.5281/zenodo.20786357 · Demo: demo-eight-olive-97.vercel.app</p>
+  </section>
+
+  <!-- ============ LIVE-DAY APPENDIX (deeper evidence for Q&A) ============ -->
+
+  <section class="divider center" data-background-color="#0b0e14">
+    <div class="kicker center">Appendix</div>
+    <h2>Deeper evidence — for live Q&A</h2>
+    <p class="muted center" style="font-size:0.8em;">benchmarks · cross-solver audit · honesty · crossover · how it's cheap · live demo</p>
+  </section>
+
+  <!-- A1. BAR CHART -->
+  <section class="center">
+    <div class="kicker center">Results · across benchmarks</div>
+    <h2 class="center">Significant where it's hardest</h2>
+    <img src="img/cross_benchmark_bars.png" alt="per-benchmark bars" />
+    <p class="center" style="font-size:0.66em; margin-top:12px;">
+      <span class="pill sig">HotpotQA ✓</span> <span class="pill sig">2Wiki ✓</span>
+      <span class="pill">MuSiQue n.s.</span> <span class="pill">SQuAD n.s.</span>
+      &nbsp; — significant on multi-hop-with-distractors; honest about the rest.
+    </p>
+  </section>
+
+  <!-- A2. CROSS-SOLVER -->
+  <section class="center">
+    <div class="kicker center">We stress-tested our own headline</div>
+    <h2 class="center">The win survives an independent judge</h2>
+    <img src="img/cross_solver_bars.png" alt="cross-solver" style="max-height:360px;" />
+    <p class="center" style="font-size:0.72em; margin-top:12px;">
+      Teacher + solver were both DeepSeek. Re-scored with <span class="hl">Claude Sonnet</span>
+      (independent): Δ <strong>+0.288</strong> vs +0.285 in-family. <span class="good">Not a same-family artifact.</span>
+    </p>
+  </section>
+
+  <!-- A3. HONESTY -->
+  <section class="center">
+    <div class="kicker center">We audited ourselves</div>
+    <h2 class="center">Much of the win is span-selection — measured</h2>
+    <img src="img/mask_answer_bars.png" alt="mask the answer" style="max-height:340px;" />
+    <p class="center" style="font-size:0.72em; margin-top:10px;">
+      Redact the gold answer span and re-solve: <span class="bear">our F1 drops 65%</span> vs bear's 31%.
+      Better selection, not better reasoning — and we report it.
+    </p>
+  </section>
+
+  <!-- A4. CROSSOVER -->
+  <section class="center">
+    <div class="kicker center">Act 2 · multi-turn + a self-correction</div>
+    <h2 class="center">Flat context — after cutting our own dead weight</h2>
+    <img src="img/crossover.png" alt="crossover" style="max-height:360px;" />
+    <p class="center" style="font-size:0.7em; margin-top:8px;">
+      Our LLM checkpoint-trigger was <span class="bear">98% useless</span>; a free rule made it
+      <span class="good">4.2× cheaper than uncached naive by 20 turns</span>. (Honest: never beats a KV-cached agent on raw tokens.)
+    </p>
+  </section>
+
+  <!-- A5. HOW IT'S CHEAP -->
+  <section class="center">
+    <div class="kicker center">How it's cheap · distillation</div>
+    <h2 class="center">Three attempts: wash → overfit → win</h2>
+    <img src="img/distill_trajectory.png" alt="distillation trajectory" style="max-height:360px;" />
+    <p class="center" style="font-size:0.72em; margin-top:10px;">
+      v1 under-data → v2 overfit → <span class="good">v3 significant.</span> All three reported.
+      The 1.5B recovers ~64% of the frontier teacher's margin, offline.
+    </p>
+  </section>
+
+  <!-- A6. LIVE DEMO CUE -->
+  <section data-background-color="#0b0e14" class="center">
+    <div class="kicker center">Live demo</div>
+    <div class="cue">
+      <h2 style="margin:0;">→ Switch to the interactive demo</h2>
+      <p class="muted" style="margin:14px 0 0;">cross-solver toggle · crossover slider · redact the answer live</p>
+      <div class="url">demo-eight-olive-97.vercel.app</div>
+    </div>
+  </section>
+
+  <!-- A7. EMBEDDED DEMO -->
+  <section data-background-color="#0b0e14">
+    <iframe class="demo-frame" src="https://demo-eight-olive-97.vercel.app" title="ReCompress live demo"></iframe>
+    <p class="center muted mono" style="font-size:0.58em; margin-top:8px;">live site embedded — or open demo-eight-olive-97.vercel.app full-screen</p>
+  </section>
+
+  <!-- A8. LIMITATIONS -->
+  <section>
+    <div class="kicker">Honest limitations</div>
+    <h2>What we did <em>not</em> prove</h2>
+    <ul style="margin-top:16px;">
+      <li>Significant on 2 of 4 benchmarks — MuSiQue & SQuAD are directional (n=50).</li>
+      <li>Much of the F1 is the answer span itself (mask test) — selection, not reasoning.</li>
+      <li>Multi-turn beats <em>uncached</em> naive only; a KV-cached agent wins on raw tokens.</li>
+      <li>The student is autoregressive — ~1.8× bear's latency (for 9.4× fewer tokens).</li>
+    </ul>
+  </section>
+
+  <!-- A9. LINKS -->
+  <section data-background-color="#0b0e14" class="center">
+    <h2 class="center" style="font-size:1.4em;">Everything's open</h2>
+    <div class="bignums" style="margin-top:26px;">
+      <div class="bignum" style="min-width:auto;"><div class="l" style="font-size:0.68em;">Paper (Zenodo)</div><div class="mono" style="color:var(--ours); font-size:0.66em; margin-top:6px;">10.5281/zenodo.20786357</div></div>
+      <div class="bignum" style="min-width:auto;"><div class="l" style="font-size:0.68em;">Demo</div><div class="mono" style="color:var(--ours); font-size:0.66em; margin-top:6px;">demo-eight-olive-97.vercel.app</div></div>
+      <div class="bignum" style="min-width:auto;"><div class="l" style="font-size:0.68em;">Code</div><div class="mono" style="color:var(--ours); font-size:0.66em; margin-top:6px;">github.com/Kart-ing/ReCompress</div></div>
+    </div>
+    <p class="muted mono center" style="margin-top:26px; font-size:0.6em;">ReCompress · The Token Company Compression Challenge · UC Berkeley AI Hackathon 2026</p>
+  </section>
+
+</div></div>
+
+<!-- Fullscreen button (top-right). Hides itself once in fullscreen. -->
+<button id="fsBtn" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶ Fullscreen</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>
+  Reveal.initialize({
+    hash: true, slideNumber: "c/t", transition: "slide", transitionSpeed: "fast",
+    width: 1280, height: 720, margin: 0.06, controls: true, progress: true,
+  });
+
+  // --- Fullscreen toggle (native Fullscreen API) ---
+  var fsBtn = document.getElementById("fsBtn");
+  function inFullscreen() {
+    return document.fullscreenElement || document.webkitFullscreenElement;
+  }
+  function toggleFullscreen() {
+    var el = document.documentElement;
+    if (!inFullscreen()) {
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    }
+  }
+  fsBtn.addEventListener("click", toggleFullscreen);
+  function syncBtn() { fsBtn.style.display = inFullscreen() ? "none" : "block"; }
+  document.addEventListener("fullscreenchange", syncBtn);
+  document.addEventListener("webkitfullscreenchange", syncBtn);
+</script>
+</body>
+</html>

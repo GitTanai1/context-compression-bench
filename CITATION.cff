@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use ReCompress, please cite it as below."
+title: "ReCompress: Query-Aware Rewriting and Tiered Memory for Efficient LLM Context Compression"
+abstract: >-
+  ReCompress is a two-component context-compression system. A query-aware rewriting
+  compressor, distilled into a 1.5B student (Qwen2.5-1.5B + LoRA), beats the deletion-based
+  bear-2 by +0.252 F1 on HotpotQA while emitting ~8.5x fewer tokens, and a tiered
+  multi-turn memory (RbD-Compress / Re:Zero) keeps the context sent to the solver flat across
+  a conversation. Built in 24h for The Token Company Compression Challenge at the UC Berkeley
+  AI Hackathon 2026.
+type: software
+authors:
+  - given-names: Parth Sanjay
+    family-names: Kshirsagar
+    email: parth.kshirsagar1410@gmail.com
+  - given-names: Kartikey
+    family-names: Pandey
+repository-code: "https://github.com/Kart-ing/ReCompress"
+url: "https://github.com/Kart-ing/ReCompress"
+doi: 10.5281/zenodo.20787487
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.20787487
+    description: "Zenodo archive of this version"
+  - type: doi
+    value: 10.5281/zenodo.20786356
+    description: "Concept DOI (always resolves to the latest version)"
+license: CC-BY-4.0
+keywords:
+  - prompt compression
+  - query-aware rewriting
+  - multi-turn context management
+  - multi-hop question answering
+  - knowledge distillation
+  - large language models
+date-released: "2026-06-21"
