@@ -25,13 +25,13 @@ export default function Hero() {
   return (
     <section className="hero" id="top">
       <h1>
-        Query-aware <span className="hl">rewriting</span> beats deletion —
-        at <span className="hl">8.5× fewer tokens</span>.
+        Context compression should preserve <span className="hl">answers</span> —
+        not just delete <span className="hl">tokens</span>.
       </h1>
       <p className="sub">
-        A 1.5B model (Qwen2.5-1.5B + LoRA) distilled to compress context by reading the
-        question and rewriting — then audited against itself. Every number below is replayed
-        from real evaluation runs.
+        Context Compression Bench replays a query-aware rewriting method against deletion
+        baselines, then tests whether its token savings retain answer quality. Every number
+        below comes from a real evaluation run.
       </p>
       <div className="stats">
         <div className="stat">
