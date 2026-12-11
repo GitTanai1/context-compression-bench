@@ -1,27 +1,39 @@
 # Context Compression Bench
 
-> Explore the evidence behind context compression—not just the headline compression ratio.
+**[Open the live application](https://context-compression-bench.vercel.app)**
 
-Context Compression Bench is an interactive research-results explorer for ReCompress, a query-aware context-compression approach. It makes the benchmark record legible: answer quality, token budgets, multi-turn crossover behavior, leakage checks, and the original compressed examples.
+Context Compression Bench is an interactive research-results explorer for ReCompress, a query-aware context-compression approach. It makes the benchmark record inspectable: answer quality, token budgets, multi-turn crossover behavior, leakage checks, and example compressed contexts.
 
 ## What you can inspect
 
-- Quality across question-answering benchmarks and compression baselines.
-- Token budgets and the conditions where compression pays for itself.
-- Multi-turn crossover: total context plus compression overhead over a conversation.
-- Answer-masking and leakage analysis that distinguish extraction from useful compression.
-- Individual compressed contexts and solver outcomes drawn from the recorded result set.
+- Quality across benchmark tasks and compression baselines.
+- Token budgets and the conditions where compression overhead pays for itself.
+- Multi-turn crossover: compression cost plus context cost over a conversation.
+- Answer-masking and leakage analysis that separates extraction from useful compression.
+- Recorded compressed contexts and solver outcomes.
 
-Context Compression Bench is a static research interface. It does not host a model, submit prompts, or run inference in production.
+```mermaid
+flowchart LR
+  D[Recorded benchmark results] --> N[Curated demo data]
+  N --> Q[Quality and token views]
+  N --> M[Multi-turn crossover]
+  N --> L[Leakage and masking audit]
+  Q --> UI[Interactive explorer]
+  M --> UI
+  L --> UI
+```
 
-## Structure
+## Stack and repository layout
 
-- `demo/` — Vite + React application deployed to Vercel.
-- `demo/src/data/` — curated benchmark snapshots consumed by the interface.
-- `results/` — recorded evaluation outputs and derived figures.
-- `recompress/` and `rezero/` — research and experiment code supporting the broader project.
+| Area | Technology | Location |
+| --- | --- | --- |
+| Explorer | Vite, React, TypeScript | `demo/` |
+| Data | Curated benchmark snapshots | `demo/src/data/` |
+| Results | Recorded evaluation outputs and figures | `results/` |
+| Research code | ReCompress and ReZero experiments | `recompress/`, `rezero/` |
+| Hosting | Vercel static deployment | `demo/vercel.json` |
 
-## Run the explorer
+## Run locally
 
 ```bash
 cd demo
@@ -35,12 +47,16 @@ Create a production build with:
 npm run build
 ```
 
-## Deploy
+## Deployment and data handling
 
-Deploy the `demo/` directory to Vercel. Its `vercel.json` installs from the lockfile, builds the Vite application, and publishes `dist` with a single-page-app fallback.
+The explorer is a Vercel static site built from `demo/`. It needs no Render backend because the dashboard data is bundled with the client. The live site does not run model inference or submit prompts; it visualizes the committed benchmark snapshot.
 
-No Render backend is required for Context Compression Bench because all dashboard data is packaged with the client.
+Some large research artifacts are intentionally excluded from this repository’s normal Git history. The application uses its curated, versioned demo data rather than claiming to host a production inference service.
 
 ## Reading the results responsibly
 
-Compression claims depend on benchmark, model, prompt, retrieval context, and token-accounting assumptions. Context Compression Bench exposes the comparison and audit views so those trade-offs are visible; it should not be treated as a general performance guarantee.
+Compression outcomes depend on the benchmark, model, prompt, retrieval context, and token-accounting method. This tool exposes those comparison surfaces so the trade-offs are inspectable; it is not a general performance guarantee.
+
+## Attribution
+
+Preserve [CITATION.cff](CITATION.cff) for research attribution and the existing license/attribution material in `backend/litmus/experiments/` where applicable to redistributed components.
