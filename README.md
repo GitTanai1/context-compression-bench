@@ -4,6 +4,8 @@
 
 Context Compression Bench is an interactive research-results explorer for ReCompress, a query-aware context-compression approach. It makes the benchmark record inspectable: answer quality, token budgets, multi-turn crossover behavior, leakage checks, and example compressed contexts.
 
+![Recorded cross-benchmark comparison](media/cross_benchmark.png)
+
 ## What you can inspect
 
 - Quality across benchmark tasks and compression baselines.
