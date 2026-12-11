@@ -1,0 +1,17 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.local
+.DS_Store
+
+# JavaScript builds
+node_modules/
+demo/dist/
+
+# Generated experiment outputs and model artifacts
+logs/
+experiments/**/logs/
+artifacts/
+*.sqlite3
